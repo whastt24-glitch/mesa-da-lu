@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RPG Online - Mestre de Jogo (VTT Completo)</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  /* Variáveis de Cores */
+  :root {
+    --primary-color: #4A4E69; 
+    --secondary-color: #9A8C98; 
+    --accent-color: #CBB99F; 
+    --bg-light: #F2E9E4; 
+    --bg-dark: #22223B; 
+    --text-light: #F2E9E4;
+    --text-dark: #22223B;
+    --border-color: #555;
+    --shadow-light: rgba(0, 0, 0, 0.1);
+    --shadow-dark: rgba(0, 0, 0, 0.3);
+    --fog-color: rgba(0, 0, 0, 0.9);
+    --menu-height: 60px; /* Altura da barra fixa */
+  }
+
+  body { 
+    font-family: 'Poppins', sans-serif; 
+    margin:0; 
+    padding-top: var(--menu-height); /* Espaço para a barra fixa */
+    background-color: var(--bg-light); 
+    color: var(--text-dark);
+    line-height: 1.6;
+    min-width: 320px;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Playfair Display', serif;
+    color: var(--primary-color);
+    margin-top: 1em;
+    margin-bottom: 0.5em;
+  }
+
+  /* --- BARRA DE MENU FIXA NO TOPO --- */
+  #game-menu {
+      position: fixed; /* Torna a barra fixa */
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100; /* Garante que fique acima de tudo */
+      display: flex;
+      flex-wrap: nowrap; /* Impede quebras para manter a linha */
+      gap: 10px;
+      height: var(--menu-height);
+      padding: 0 10px;
+      background: var(--bg-dark); 
+      box-shadow: 0 2px 8px var(--shadow-dark);
+      align-items: center;
+      justify-content: flex-start;
+      overflow-x: auto; /* Permite scroll horizontal */
+      -webkit-overflow-scrolling: touch; /* Melhor scroll em iOS */
+  }
+  #game-menu button, #game-menu select, #game-menu .slider-control {
+      padding: 6px 10px;
+      font-size: 0.9em;
+      font-weight: 600;
+      border-radius: 4px;
+      flex-shrink: 0;
+      background: var(--primary-color);
+      color: var(--text-light);
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease;
+  }
+  #game-menu button:hover {
+      opacity: 0.9;
+  }
+  
+  /* Estilo para Botão de Token de Monstro */
+  #monsters-button {
+      background: #c0392b; 
+  }
+  /* Estilo para Botão de Token de Item */
+  #items-button {
+      background: #27ae60;
+  }
+  
+  /* Estilo base para todos os sliders */
+  #game-menu .slider-control {
+      background: none;
+      color: var(--text-light);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 5px;
+      min-width: 150px;
+      transition: all 0.3s ease;
+  }
+  #game-menu .slider-control label {
+      color: var(--text-light);
+      font-size: 0.8em;
+  }
+  
+  /* Esconde o slider de Visão por padrão (modo jogador) */
+  #vision-slider-control {
+      display: flex; /* Mantido visível, mas desabilitado */
+      opacity: 0.5;
+  }
+  /* Mostra o slider de Visão no Modo Mestre e se um Player estiver selecionado */
+  #vision-slider-control.master-visible {
+      opacity: 1;
+  }
+
+  #measure-tool.tool-active, #pan-zoom-tool.tool-active {
+      background: var(--accent-color);
+      color: var(--bg-dark);
+  }
+  
+
+  /* Abas (Usadas para Dados e Configurações) */
+  #tabs { 
+    display: flex; 
+    max-width: 840px; 
+    margin: 20px auto 0;
+    background: none;
+    box-shadow: none;
+    border-bottom: 3px solid var(--primary-color);
+  }
+  #tabs button { 
+    flex: 1 1 50%; 
+    padding: 12px 10px; 
+    color:var(--text-dark); 
+    background: var(--bg-light); 
+    border: none;
+    cursor:pointer; 
+    font-size: 1.05em;
+    font-weight: 600;
+    transition: background 0.3s ease, color 0.3s ease, transform 0.1s ease; 
+    border-bottom: 3px solid transparent; 
+  }
+  #tabs button.active { 
+    background: var(--primary-color); 
+    color: var(--accent-color);
+    border-bottom: 3px solid var(--accent-color);
+    transform: translateY(0);
+  }
+
+  #content > div { 
+    display:none; 
+    padding:20px; 
+    max-width: 840px; 
+    margin: 0 auto; 
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px var(--shadow-light);
+  }
+  #content > div.active { 
+    display:block; 
+  }
+  #content #play { 
+      display: block; 
+      background: none; 
+      padding: 0;
+      box-shadow: none;
+      margin: 10px auto; 
+  }
+
+  /* Área do Jogo (Viewport) */
+  #game-area-container {
+      max-width: 800px;
+      margin: 0 auto; 
+      border: 1px solid var(--border-color);
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+      border-radius: 4px;
+      position: relative;
+      width: 100%; 
+      padding-bottom: 75%; /* Proporção 4:3 (600/800) */
+      height: 0; 
+      overflow: hidden;
+  }
+  #game-area { 
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    width: 100%;
+    height: 100%;
+    user-select:none; 
+    touch-action: none; 
+    overflow: hidden; 
+    background-color: var(--bg-light); 
+  }
+
+  canvas { position:absolute; top:0; left:0; width:100%; height:100%; }
+  #map-layer { z-index:1; }
+  #grid-layer { z-index:2; pointer-events:none; }
+  #fog-layer { z-index:3; pointer-events:none; } 
+  #drawing-layer { z-index:4; opacity: 0.5; pointer-events:none; } 
+  #token-layer { z-index:5; cursor:pointer; } 
+  
+  /* Dropdown Menu Mestre */
+  .dropdown {
+      position: relative;
+      display: inline-block;
+  }
+  .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: #f9f9f9;
+      min-width: 250px;
+      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.4);
+      padding: 12px;
+      z-index: 101; 
+      border-radius: 4px;
+      top: var(--menu-height); 
+      left: 0;
+      margin-top: 5px;
+  }
+  .dropdown-content.active {
+      display: block;
+  }
+  .dropdown-content div {
+      margin-bottom: 10px;
+      padding: 5px;
+      border-bottom: 1px dashed #ddd;
+  }
+  .dropdown-content label {
+      display: block;
+      font-size: 0.9em;
+      margin-bottom: 5px;
+      color: var(--text-dark);
+  }
+
+  /* Uploads e Tokens */
+  .file-input-hidden { display: none; }
+  .file-upload-area {
+      margin-bottom: 15px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      background: #fafafa;
+  }
+  .file-upload-area strong {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--primary-color);
+  }
+  #tokens-container { 
+    margin-top: 15px; 
+    border: 1px dashed var(--secondary-color); 
+    max-height: 400px;
+    overflow-y: auto;
+    display: flex; 
+    flex-wrap: wrap; 
+    gap: 10px;
+    padding: 10px;
+    background: #fdfdfd;
+    border-radius: 5px;
+  }
+  #tokens-container img {
+    cursor: pointer; 
+    width: 60px; 
+    height: 60px; 
+    border: 3px solid transparent; 
+    border-radius: 50%; 
+    box-shadow: 0 0 7px rgba(0,0,0,0.4);
+    object-fit: cover;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  /* Borda amarela para tokens de Jogador */
+  #tokens-container img.player {
+      border-color: gold;
+  }
+  /* Borda vermelha para tokens de Monstro */
+  #tokens-container img.monster {
+      border-color: #c0392b; 
+  }
+  /* Borda verde para tokens de Item */
+  #tokens-container img.item {
+      border-color: #2ecc71; 
+  }
+  #tokens-container img.selected { 
+    transform: scale(1.1);
+  }
+</style>
+</head>
+<body>
+
+<div id="game-menu">
+    <button id="toggle-play-mode">▶️ Jogar</button>
+
+    <button id="scenario-button">🏞️ Cenário</button>
+    <input type="file" id="upload-map" accept="image/*" class="file-input-hidden" />
+    
+    <button id="tokens-button">👤 Tokens Jogador</button>
+    
+    <button id="monsters-button">👹 Tokens Monstro</button>
+    
+    <button id="items-button">💎 Tokens Item</button>
+
+    <button id="audio-button">🔊 Áudio</button>
+
+    <button id="pan-zoom-tool" class="tool-active">🗺️ Mover Mapa/Tokens</button>
+    
+    <button id="measure-tool">📏 Medir Distância</button>
+
+    <div class="slider-control">
+        <label>👤 Escala:</label>
+        <input type="range" id="token-scale-slider" min="0.5" max="2.0" step="0.1" value="1.0" />
+        <span id="token-scale-value" style="font-size: 0.8em; text-align: center;">100%</span>
+    </div>
+    
+    <div class="slider-control" id="vision-slider-control">
+        <label>✨ Visão (quadrados):</label>
+        <input type="range" id="vision-range-slider" min="1" max="10" step="1" value="1" disabled/>
+        <span id="vision-indicator" style="font-size: 0.8em; text-align: center;">1</span>
+    </div>
+
+    <div class="dropdown">
+        <button id="master-menu-toggle">⚙️ Ferramentas Mestre</button>
+        <div class="dropdown-content" id="master-dropdown">
+            <div id="fog-controls">
+                <label>Névoa de Guerra:</label>
+                <button id="toggle-fog" style="background: #e74c3c;">🔴 Ligar/Desligar</button>
+                <button id="reset-fog" style="background: #f1c40f;">Resetar Névoa</button>
+            </div>
+
+            <div>
+                <label>Ferramenta (Caneta):</label>
+                <select id="master-tool-select">
+                    <option value="token-move">Mover/Selecionar (Padrão)</option>
+                    <option value="fog-reveal">Revelar Névoa (Apagar)</option>
+                    <option value="fog-hide">Esconder Névoa (Pintar)</option>
+                    <option value="draw-freehand">Desenho Livre (Mestre)</option>
+                </select>
+                <label style="margin-top: 10px;">Tamanho do Pincel:</label>
+                <input type="range" id="brush-size" min="10" max="200" value="50" />
+                <label style="margin-top: 10px;">Cor do Desenho:</label>
+                <input type="color" id="draw-color" value="#FF0000" />
+                <button id="clear-master-drawing" style="margin-top: 10px; background: #9b59b6; width: 100%;">Limpar Desenho</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="tabs">
+  <button class="active" data-tab="config">⚙️ Configuração/Uploads</button>
+  <button data-tab="dice">🎲 Dados</button>
+</div>
+
+<div id="content">
+
+  <div id="play" class="active">
+    <div id="game-area-container">
+        <div id="game-area" style="width: 800px; height: 600px;">
+          <canvas id="map-layer" width="800" height="600"></canvas>
+          <canvas id="grid-layer" width="800" height="600"></canvas>
+          <canvas id="fog-layer" width="800" height="600"></canvas>
+          <canvas id="drawing-layer" width="800" height="600"></canvas>
+          <canvas id="token-layer" width="800" height="600"></canvas>
+        </div>
+    </div>
+  </div>
+  
+  <div id="config">
+    <h3>⚙️ Configuração e Uploads</h3>
+    
+    <div class="file-upload-area">
+      <strong>Upload de Mapa (Cenário)</strong>
+      <button onclick="document.getElementById('upload-map').click();">Escolher Arquivo do Mapa</button>
+      <span id="map-file-status" style="margin-left: 10px; color: green; font-weight: 600;">(Nenhum mapa carregado)</span>
+    </div>
+
+    <div class="file-upload-area">
+      <strong>Upload de Tokens (Biblioteca)</strong>
+      <input type="file" id="upload-token" accept="image/*" multiple class="file-input-hidden" />
+      <p style="font-size: 0.9em; margin-top: 5px;">*Os tokens serão adicionados como **Jogadores**, **Monstros** ou **Itens** dependendo de qual botão de upload você clicar abaixo.</p>
+      
+      <div style="display: flex; gap: 10px; margin-top: 10px;">
+        <button onclick="document.getElementById('upload-token').click(); uploadType = 'player';" style="background: var(--primary-color);">Upload Token Jogador (Amarelo)</button>
+        <button onclick="document.getElementById('upload-token').click(); uploadType = 'monster';" style="background: #c0392b;">Upload Token Monstro (Vermelho)</button>
+        <button onclick="document.getElementById('upload-token').click(); uploadType = 'item';" style="background: #27ae60;">Upload Token Item (Verde)</button>
+      </div>
+      
+      <div id="tokens-container"></div>
+    </div>
+    
+    <div class="file-upload-area">
+        <strong>Player de Áudio MP3 (Música de Fundo)</strong>
+        <input type="file" id="upload-mp3" accept="audio/mp3,audio/*" class="file-input-hidden" />
+        <button onclick="document.getElementById('upload-mp3').click();">Escolher Arquivo MP3</button>
+        <div id="mp3-player-controls" style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <button id="play-mp3">▶️ Tocar</button>
+            <button id="pause-mp3">⏸️ Pausar</button>
+            <button id="loop-mp3">🔄 Loop: OFF</button>
+            <label>Volume:
+                <input type="range" id="volume-slider" min="0" max="100" value="50" />
+            </label>
+        </div>
+        <p id="audio-status" style="font-size: 0.9em;"></p>
+        <audio id="background-audio" style="display:none;"></audio>
+    </div>
+  </div>
+  
+  <div id="dice">
+    <h3>🎲 Rolar Dados</h3>
+    <div>
+        <label>Quantidade: <input type="number" id="dice-qty" min="1" max="10" value="1" /></label>
+        <label>Tipo:
+          <select id="dice-type">
+            <option value="4">D4</option>
+            <option value="6" selected>D6</option>
+            <option value="8">D8</option>
+            <option value="10">D10</option>
+            <option value="12">D12</option>
+            <option value="20">D20</option>
+          </select>
+        </label>
+        <button id="roll-dice">Rolar</button>
+    </div>
+    <div id="dice-results"></div>
+  </div>
+</div>
+
+
+<script>
+// ===================================
+// VARIÁVEIS GLOBAIS E INICIALIZAÇÃO
+// ===================================
+
+const gameArea = document.getElementById('game-area');
+const mapLayer = document.getElementById('map-layer');
+const gridLayer = document.getElementById('grid-layer');
+const fogLayer = document.getElementById('fog-layer');
+const drawingLayer = document.getElementById('drawing-layer');
+const tokenLayer = document.getElementById('token-layer');
+
+const mapCtx = mapLayer.getContext('2d');
+const gridCtx = gridLayer.getContext('2d');
+const fogCtx = fogLayer.getContext('2d');
+const drawingCtx = drawingLayer.getContext('2d');
+const tokenCtx = tokenLayer.getContext('2d');
+
+let WORLD_WIDTH = 800; 
+let WORLD_HEIGHT = 600; 
+let VIEWPORT_WIDTH = 800;
+let VIEWPORT_HEIGHT = 600;
+
+let mapImage = null;
+let tokens = []; 
+let selectedTokenIndex = null; 
+// NOVO: Tipos de upload: 'player', 'monster', 'item'
+let uploadType = 'player'; 
+
+const BASE_TOKEN_SIZE = 50; 
+const BASE_GRID_SIZE = 50; 
+
+let mapZoom = 1.0; 
+let tokenScale = 1.0; 
+let viewOffsetX = 0; 
+let viewOffsetY = 0; 
+
+// Variáveis de Interação
+let isCtrlPressed = false; 
+let drag = false; 
+let isPanning = false; 
+let lastPanX = null;
+let lastPanY = null;
+let lastTouchDistance = null;
+let dragStartX = 0; 
+let dragStartY = 0; 
+let dragOffsetX = 0; 
+let dragOffsetY = 0; 
+
+// Variáveis do Mestre
+let isMasterMode = false; 
+let isFogOn = true; 
+let currentTool = 'token-move'; 
+let isDrawing = false; 
+let brushSize = 50;
+let drawColor = '#FF0000';
+
+// Variáveis do Medidor de Distância
+let isMeasuring = false;
+let measureStart = { x: 0, y: 0 };
+let measureCurrent = { x: 0, y: 0 };
+
+// Elementos UI
+const visionSliderControl = document.getElementById('vision-slider-control');
+
+
+// ===================================
+// FUNÇÕES DE UTILIDADE E CÁLCULO
+// ===================================
+
+function getCurrentTokenSize() { return BASE_TOKEN_SIZE * tokenScale; }
+function snapToGrid(value) { return Math.round(value / BASE_GRID_SIZE) * BASE_GRID_SIZE; }
+
+function screenToWorld(clientX, clientY) {
+    const rect = tokenLayer.getBoundingClientRect(); 
+    const canvasX = clientX - rect.left;
+    const canvasY = clientY - rect.top;
+    
+    // Normaliza as coordenadas do canvas (0-800, 0-600)
+    const normalizedX = canvasX * (800 / rect.width);
+    const normalizedY = canvasY * (600 / rect.height);
+    
+    // Converte para coordenadas do Mundo (levando em conta Zoom e Offset)
+    const worldX = (normalizedX / mapZoom) - viewOffsetX;
+    const worldY = (normalizedY / mapZoom) - viewOffsetY;
+    
+    return { x: worldX, y: worldY };
+}
+
+function updateVisionRangeUI() {
+    const indicator = document.getElementById('vision-indicator');
+    const input = document.getElementById('vision-range-slider');
+    
+    // O slider só mostra a visão para tokens de Jogador/Monstro/Item selecionado
+    if (selectedTokenIndex !== null && tokens[selectedTokenIndex]) {
+        // Usa visionRange ou 1 como fallback
+        const range = tokens[selectedTokenIndex].visionRange || 1; 
+        input.value = range;
+        indicator.textContent = range;
+        input.disabled = false;
+        if (isMasterMode) visionSliderControl.style.opacity = 1;
+    } else {
+        // Valor padrão exibido quando nada é selecionado
+        input.value = 1; 
+        indicator.textContent = '1'; 
+        input.disabled = true;
+        if (isMasterMode) visionSliderControl.style.opacity = 0.5;
+    }
+}
+
+function resizeViewport() {
+    const container = document.getElementById('game-area-container');
+    const rect = container.getBoundingClientRect();
+
+    VIEWPORT_WIDTH = rect.width;
+    VIEWPORT_HEIGHT = rect.height;
+
+    // Mantém o buffer interno fixo (800x600) para o mundo
+    [mapLayer, gridLayer, fogLayer, drawingLayer, tokenLayer].forEach(c => {
+        c.style.width = VIEWPORT_WIDTH + 'px';
+        c.style.height = VIEWPORT_HEIGHT + 'px';
+        c.width = 800; 
+        c.height = 600;
+    });
+
+    gameArea.style.width = '100%'; 
+    gameArea.style.height = '100%';
+    
+    drawAll();
+}
+
+function getTouchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+
+// ===================================
+// FUNÇÕES DE DESENHO PRINCIPAIS
+// ===================================
+
+function applyTransform(ctx) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); 
+    
+    // Aplica o zoom e o offset
+    ctx.scale(mapZoom, mapZoom);
+    ctx.translate(viewOffsetX, viewOffsetY);
+}
+
+function drawMap() {
+  mapCtx.clearRect(0, 0, 800, 600); 
+  applyTransform(mapCtx);
+
+  if (mapImage) {
+    mapCtx.drawImage(mapImage, 0, 0, 800, 600);
+  }
+}
+
+function drawGrid() {
+    gridCtx.clearRect(0, 0, 800, 600); 
+    applyTransform(gridCtx);
+
+    if (mapImage) {
+        gridCtx.strokeStyle = 'rgba(0,0,0,0.3)';
+        gridCtx.lineWidth = 1 / mapZoom; 
+
+        const currentGridSize = BASE_GRID_SIZE; 
+        
+        const worldLeft = (-viewOffsetX);
+        const worldTop = (-viewOffsetY);
+        const worldRight = worldLeft + (800 / mapZoom);
+        const worldBottom = worldTop + (600 / mapZoom);
+
+        const startX = Math.floor(worldLeft / currentGridSize) * currentGridSize;
+        const endX = Math.ceil(worldRight / currentGridSize) * currentGridSize;
+        const startY = Math.floor(worldTop / currentGridSize) * currentGridSize;
+        const endY = Math.ceil(worldBottom / currentGridSize) * currentGridSize;
+        
+        const halfLine = gridCtx.lineWidth / 2;
+
+        for (let x = startX; x <= endX; x += currentGridSize) {
+            const adjustedX = x + halfLine;
+            gridCtx.beginPath();
+            gridCtx.moveTo(adjustedX, startY);
+            gridCtx.lineTo(adjustedX, endY);
+            gridCtx.stroke();
+        }
+        
+        for (let y = startY; y <= endY; y += currentGridSize) {
+            const adjustedY = y + halfLine;
+            gridCtx.beginPath();
+            gridCtx.moveTo(startX, adjustedY);
+            gridCtx.lineTo(endX, adjustedY);
+            gridCtx.stroke();
+        }
+    }
+}
+
+function initializeFog() {
+    fogLayer.tempCanvas = document.createElement('canvas');
+    fogLayer.tempCanvas.width = 800; 
+    fogLayer.tempCanvas.height = 600;
+    fogLayer.tempCtx = fogLayer.tempCanvas.getContext('2d');
+    
+    const style = getComputedStyle(document.body);
+    fogLayer.tempCtx.fillStyle = style.getPropertyValue('--fog-color').trim();
+    
+    fogLayer.tempCtx.fillRect(0, 0, 800, 600);
+    
+    fogLayer.fogData = fogLayer.tempCtx.getImageData(0, 0, 800, 600);
+}
+
+function drawFog() {
+    fogCtx.clearRect(0, 0, 800, 600);
+    applyTransform(fogCtx);
+
+    if (!mapImage || !isFogOn) {
+        fogLayer.style.opacity = 0;
+        return;
+    }
+    
+    fogLayer.style.opacity = isMasterMode ? 0.2 : 1.0; 
+    
+    fogCtx.save();
+    
+    fogCtx.putImageData(fogLayer.fogData, 0, 0);
+    
+    if (!isMasterMode) {
+        // Modo de revelação para jogadores
+        fogCtx.globalCompositeOperation = 'destination-out';
+        
+        tokens.forEach(token => {
+            // Apenas tokens de JOGADOR revelam a névoa
+            if (token.tokenType === 'player') {
+                // visionRange || 1
+                const visionRadius = (token.visionRange || 1) * BASE_GRID_SIZE; 
+                const size = getCurrentTokenSize(); 
+                
+                const centerX = token.x + size / 2;
+                const centerY = token.y + size / 2;
+                
+                fogCtx.beginPath();
+                fogCtx.arc(centerX, centerY, visionRadius, 0, 2 * Math.PI);
+                fogCtx.fill();
+            }
+        });
+
+        fogCtx.globalCompositeOperation = 'source-over'; 
+    }
+    fogCtx.restore();
+}
+
+function drawMasterDrawing() {
+    drawingLayer.style.display = (currentTool === 'draw-freehand') ? 'block' : 'none';
+    applyTransform(drawingCtx);
+}
+
+function drawMeasureLine() {
+    if (!isMeasuring || !mapImage) {
+        tokenCtx.setLineDash([]); 
+        return;
+    }
+
+    const ctx = tokenCtx; 
+    ctx.save();
+    applyTransform(ctx);
+
+    // 1. Desenha a linha
+    ctx.strokeStyle = 'red';
+    ctx.lineWidth = 5 / mapZoom;
+    ctx.setLineDash([10 / mapZoom, 5 / mapZoom]);
+
+    const startX = measureStart.x + BASE_GRID_SIZE / 2;
+    const startY = measureStart.y + BASE_GRID_SIZE / 2;
+    const endX = measureCurrent.x + BASE_GRID_SIZE / 2;
+    const endY = measureCurrent.y + BASE_GRID_SIZE / 2;
+    
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+
+    // 2. Calcula e desenha o texto da distância
+    const dx = Math.abs(endX - startX);
+    const dy = Math.abs(endY - startY);
+    
+    const distanceInGrids = Math.max(dx, dy) / BASE_GRID_SIZE; 
+    
+    const textX = (startX + endX) / 2;
+    const textY = (startY + endY) / 2 - 10 / mapZoom;
+
+    ctx.setLineDash([]); 
+    ctx.font = `${20 / mapZoom}px Poppins`;
+    ctx.fillStyle = 'red';
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 2 / mapZoom;
+    ctx.textAlign = 'center';
+    
+    const text = `${distanceInGrids.toFixed(0)} Quadrados`;
+    
+    ctx.strokeText(text, textX, textY);
+    ctx.fillText(text, textX, textY);
+
+    ctx.restore();
+}
+
+// --- FUNÇÕES DE VISIBILIDADE E PERIGO/DESCOBERTA ---
+
+/**
+ * Verifica se um token de Monstro ou Item está visível para qualquer token de Jogador.
+ * @param {string} tokenType - O tipo do token ('player', 'monster', 'item').
+ * @returns {boolean} True se o token for visível.
+ */
+function checkTokenVisibility(tokenX, tokenY, tokenType) {
+    // Tokens de Jogador são sempre visíveis
+    if (tokenType === 'player') {
+        return true; 
+    }
+    
+    // Monstros e Itens (tokenType é 'monster' ou 'item') só são visíveis se estiverem na aura de um Jogador
+    const currentTokenWorldSize = getCurrentTokenSize();
+    const targetCenterX = tokenX + currentTokenWorldSize / 2;
+    const targetCenterY = tokenY + currentTokenWorldSize / 2;
+
+    for (const playerToken of tokens) {
+        // Verifica apenas tokens que são Jogadores
+        if (playerToken.tokenType === 'player') {
+            // visionRange || 1
+            const visionRadius = (playerToken.visionRange || 1) * BASE_GRID_SIZE;
+            const playerCenterX = playerToken.x + currentTokenWorldSize / 2;
+            const playerCenterY = playerToken.y + currentTokenWorldSize / 2;
+
+            const dx = targetCenterX - playerCenterX;
+            const dy = targetCenterY - playerCenterY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            // Se o centro do alvo (Monstro/Item) estiver DENTRO do raio de visão do jogador
+            if (distance <= visionRadius) {
+                return true; // É visível!
+            }
+        }
+    }
+    
+    return false; // Não é visível por nenhum jogador
+}
+
+/**
+ * Verifica se um token de Jogador está em alcance de visão de qualquer Token de Item (Descoberta).
+ * @param {object} playerToken - O objeto token do jogador.
+ * @returns {boolean} True se estiver dentro do alcance de um item.
+ */
+function isPlayerNearItem(playerToken) {
+    const currentTokenWorldSize = getCurrentTokenSize();
+    const playerCenterX = playerToken.x + currentTokenWorldSize / 2;
+    const playerCenterY = playerToken.y + currentTokenWorldSize / 2;
+
+    for (const itemToken of tokens) {
+        // Verifica APENAS tokens de Item
+        if (itemToken.tokenType === 'item') {
+            // Usa o raio de visão do JOGADOR
+            const visionRadius = (playerToken.visionRange || 1) * BASE_GRID_SIZE;
+            const itemCenterX = itemToken.x + currentTokenWorldSize / 2;
+            const itemCenterY = itemToken.y + currentTokenWorldSize / 2;
+
+            const dx = playerCenterX - itemCenterX;
+            const dy = playerCenterY - itemCenterY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            // Se o centro do item estiver DENTRO do raio de visão do jogador
+            if (distance <= visionRadius) {
+                return true; // Item encontrado!
+            }
+        }
+    }
+    
+    return false; // Nenhum item em alcance
+}
+
+/**
+ * Verifica se um token de Jogador está em alcance de visão de qualquer Monstro (Aura de Perigo).
+ * @param {object} playerToken - O objeto token do jogador.
+ * @returns {boolean} True se estiver dentro do alcance de um monstro.
+ */
+function isPlayerInRangeOfMonster(playerToken) {
+    const currentTokenWorldSize = getCurrentTokenSize();
+    const playerCenterX = playerToken.x + currentTokenWorldSize / 2;
+    const playerCenterY = playerToken.y + currentTokenWorldSize / 2;
+
+    for (const monsterToken of tokens) {
+        if (monsterToken.tokenType === 'monster') {
+            // Usa a visão do Monstro para calcular o raio de "ameaça"
+            const monsterVisionRadius = (monsterToken.visionRange || 1) * BASE_GRID_SIZE;
+            const monsterCenterX = monsterToken.x + currentTokenWorldSize / 2;
+            const monsterCenterY = monsterToken.y + currentTokenWorldSize / 2;
+
+            const dx = playerCenterX - monsterCenterX;
+            const dy = playerCenterY - monsterCenterY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance <= monsterVisionRadius) {
+                return true; // Perigo detectado!
+            }
+        }
+    }
+    
+    return false; // Nenhum monstro em alcance
+}
+
+
+// --- FUNÇÃO DRAWTOKENS PRINCIPAL ---
+function drawTokens() {
+  tokenCtx.clearRect(0, 0, 800, 600);
+  applyTransform(tokenCtx);
+  
+  const size = getCurrentTokenSize(); 
+
+  tokens.forEach((token, idx) => {
+    
+    let isVisible = true;
+    
+    // Regra de visibilidade de monstro/item (se não for Mestre)
+    if (!isMasterMode && (token.tokenType === 'monster' || token.tokenType === 'item')) {
+        isVisible = checkTokenVisibility(token.x, token.y, token.tokenType);
+    }
+    
+    // Não desenha se não for visível no modo Jogador
+    if (!isVisible) {
+        return; 
+    }
+    
+    if (token.imageObj && token.imageObj.complete) {
+        
+        // --- LÓGICA DE AURA DE VISÃO/PERIGO/ITEM ---
+        if (token.isSelected) { 
+            const visionRadius = (token.visionRange || 1) * BASE_GRID_SIZE; 
+            let auraColor = 'rgba(255, 255, 0, 0.3)'; // Padrão: Jogador (Amarelo)
+
+            if (token.tokenType === 'player') {
+                
+                // Prioridade 1: Item Descoberto (Azul)
+                if (isPlayerNearItem(token)) {
+                    auraColor = 'rgba(0, 150, 255, 0.5)'; // AZUL (Descoberta)
+                } 
+                // Prioridade 2: Perigo (Vermelho) - Só se não houver item por perto
+                else if (isPlayerInRangeOfMonster(token)) {
+                     auraColor = 'rgba(255, 0, 0, 0.5)'; // VERMELHO (Perigo)
+                }
+                
+            } else if (token.tokenType === 'item') {
+                // Item: Aura Verde (Visão do Jogador ou Mestre)
+                auraColor = 'rgba(0, 255, 0, 0.4)'; 
+            } else if (token.tokenType === 'monster') {
+                // MONSTRO: Aura Vermelha de Perigo (SÓ NO MODO MESTRE)
+                if (isMasterMode) {
+                    auraColor = 'rgba(255, 0, 0, 0.3)'; 
+                } else {
+                    // Não desenha aura para monstro no modo jogador
+                    return; 
+                }
+            }
+            
+            // Desenha a aura 
+            tokenCtx.fillStyle = auraColor;
+            tokenCtx.beginPath();
+            tokenCtx.arc(token.x + size / 2, token.y + size / 2, visionRadius, 0, 2 * Math.PI);
+            tokenCtx.fill();
+        } 
+        
+        // Desenho do Token
+        tokenCtx.drawImage(token.imageObj, token.x, token.y, size, size);
+        
+        // Borda de Seleção (final)
+        if (token.isSelected) {
+            let borderColor = (idx === selectedTokenIndex) ? 'blue' : 'yellow';
+            
+            if (token.tokenType === 'monster') {
+                borderColor = (idx === selectedTokenIndex) ? 'purple' : 'red';
+            } else if (token.tokenType === 'item') {
+                // Borda Verde para Item
+                borderColor = (idx === selectedTokenIndex) ? '#00cc00' : '#00ff00';
+            }
+            
+            tokenCtx.strokeStyle = borderColor;
+            tokenCtx.lineWidth = 3 / mapZoom; 
+            tokenCtx.strokeRect(token.x, token.y, size, size);
+        }
+    }
+  });
+}
+
+function drawAll() {
+    drawMap();
+    drawGrid();
+    drawFog(); 
+    drawMasterDrawing(); 
+    drawTokens(); 
+    drawMeasureLine(); 
+}
+
+// ===================================
+// LÓGICA DO MESTRE (Ferramentas)
+// ===================================
+
+function applyToolEffect(worldX, worldY, mode) {
+    
+    const isFogTool = (mode === 'fog-reveal' || mode === 'fog-hide');
+    const isDrawTool = (mode === 'draw-freehand');
+    
+    if (isFogTool && isFogOn) {
+        const ctx = fogLayer.tempCtx;
+        
+        ctx.setTransform(1, 0, 0, 1, 0, 0); 
+        
+        if (mode === 'fog-reveal') {
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.fillStyle = '#FFFFFF';
+        } else if (mode === 'fog-hide') {
+            ctx.globalCompositeOperation = 'source-over';
+            const style = getComputedStyle(document.body);
+            ctx.fillStyle = style.getPropertyValue('--fog-color').trim();
+        }
+
+        ctx.beginPath();
+        ctx.arc(worldX, worldY, brushSize / 2, 0, Math.PI * 2);
+        ctx.fill();
+        
+        fogLayer.fogData = ctx.getImageData(0, 0, 800, 600);
+        ctx.globalCompositeOperation = 'source-over'; 
+
+    } else if (isDrawTool) {
+        
+        drawingCtx.strokeStyle = drawColor;
+        drawingCtx.lineWidth = brushSize / mapZoom; 
+        drawingCtx.lineCap = 'round';
+        drawingCtx.lineJoin = 'round'; 
+        
+        if (isDrawing) {
+            drawingCtx.lineTo(worldX, worldY);
+            drawingCtx.stroke();
+            drawingCtx.beginPath();
+            drawingCtx.moveTo(worldX, worldY);
+        } else {
+            drawingCtx.beginPath();
+            drawingCtx.moveTo(worldX, worldY);
+        }
+    }
+}
+
+
+// ===================================
+// EVENT LISTENERS (INTERAÇÃO DO MAPA)
+// ===================================
+
+function handleMasterToolAction(e) {
+    if (currentTool === 'token-move' || currentTool === 'pan-zoom' || currentTool === 'measure') return false; 
+    
+    const { x: worldX, y: worldY } = screenToWorld(e.clientX, e.clientY);
+    
+    if (e.type === 'mousedown' || e.type === 'touchstart') {
+        isDrawing = true;
+        applyToolEffect(worldX, worldY, currentTool);
+    } else if (e.type === 'mousemove' || e.type === 'touchmove') {
+        if (isDrawing) {
+            applyToolEffect(worldX, worldY, currentTool);
+        }
+    } else if (e.type === 'mouseup' || e.type === 'touchend' || e.type === 'mouseout' || e.type === 'touchcancel') {
+        isDrawing = false;
+    }
+    
+    drawAll();
+    return true; 
+}
+
+function handleStart(clientX, clientY, isTouch = false) {
+    if (handleMasterToolAction({ type: 'mousedown', clientX, clientY })) return;
+    
+    const { x: worldX, y: worldY } = screenToWorld(clientX, clientY);
+    const currentTokenWorldSize = getCurrentTokenSize(); 
+
+    let clickedTokenIndex = null;
+    drag = false;
+    isPanning = false; 
+    isMeasuring = false;
+    
+    // --- LÓGICA DE MEDIÇÃO (Mestre) ---
+    if (currentTool === 'measure') {
+        if (!isMasterMode) return; 
+        isMeasuring = true;
+        measureStart = { x: snapToGrid(worldX), y: snapToGrid(worldY) };
+        measureCurrent = { x: snapToGrid(worldX), y: snapToGrid(worldY) };
+        drawAll();
+        return; 
+    }
+    // --- FIM LÓGICA DE MEDIÇÃO ---
+
+    // Lógica de Seleção/Arrastar Token
+    if (currentTool === 'token-move' || currentTool === 'pan-zoom') {
+        for (let i = tokens.length - 1; i >= 0; i--) {
+            let t = tokens[i];
+            // Deve verificar a visibilidade do token no modo Jogador antes de permitir a seleção
+            let tokenIsVisible = isMasterMode || checkTokenVisibility(t.x, t.y, t.tokenType);
+            
+            if (
+                tokenIsVisible &&
+                worldX >= t.x && worldX <= t.x + currentTokenWorldSize &&
+                worldY >= t.y && worldY <= t.y + currentTokenWorldSize
+            ) {
+                clickedTokenIndex = i;
+                break;
+            }
+        }
+    }
+    
+    if (clickedTokenIndex !== null) {
+        const clickedToken = tokens[clickedTokenIndex];
+        
+        // Verifica se o movimento é permitido (Somente Player ou Mestre)
+        let canMove = true;
+        if (!isMasterMode && (clickedToken.tokenType === 'monster' || clickedToken.tokenType === 'item')) {
+            canMove = false; 
+        }
+
+        if (canMove) {
+            if (isMasterMode) {
+                // Mestre: Seleção múltipla com CTRL ou seleção simples
+                if (isCtrlPressed) { 
+                    clickedToken.isSelected = !clickedToken.isSelected;
+                    selectedTokenIndex = tokens.findIndex(t => t.isSelected);
+                    if (selectedTokenIndex === -1) selectedTokenIndex = null;
+                } else { 
+                    if (!clickedToken.isSelected || tokens.filter(t => t.isSelected).length > 1) {
+                        tokens.forEach(t => t.isSelected = false);
+                        clickedToken.isSelected = true;
+                    }
+                    selectedTokenIndex = clickedTokenIndex;
+                }
+            } else { 
+                // JOGADOR: Seleção simples do token clicado (apenas Player)
+                tokens.forEach(t => t.isSelected = false); 
+                clickedToken.isSelected = true;
+                selectedTokenIndex = clickedTokenIndex;
+            }
+            
+            if (selectedTokenIndex !== null) {
+                drag = true;
+                
+                // Traz o token selecionado (principal) para o topo da lista
+                let tokenToMove = tokens.splice(clickedTokenIndex, 1)[0];
+                tokens.push(tokenToMove);
+                selectedTokenIndex = tokens.length - 1;
+                
+                dragStartX = worldX; 
+                dragStartY = worldY; 
+                dragOffsetX = tokenToMove.x; 
+                dragOffsetY = tokenToMove.y;
+            }
+        } else {
+             // Se não puder mover (Monstro/Item no modo Jogador), deseleciona
+            if (!isMasterMode) {
+                tokens.forEach(t => t.isSelected = false);
+                selectedTokenIndex = null;
+            }
+        }
+    } else { 
+        // Lógica de Pan
+        if (isMasterMode && (currentTool === 'pan-zoom' || (currentTool === 'token-move' && !isCtrlPressed && !isTouch))) {
+            tokens.forEach(t => t.isSelected = false);
+            selectedTokenIndex = null;
+            isPanning = true; 
+            lastPanX = clientX;
+            lastPanY = clientY;
+        }
+    }
+    
+    refreshTokensSelector(); 
+    updateVisionRangeUI(); 
+    drawAll(); 
+}
+
+function handleMove(clientX, clientY) {
+    if (handleMasterToolAction({ type: 'mousemove', clientX, clientY })) return;
+    
+    // --- LÓGICA DE MEDIÇÃO (Mestre) ---
+    if (isMeasuring && isMasterMode) {
+        const { x: worldX, y: worldY } = screenToWorld(clientX, clientY);
+        measureCurrent = { x: snapToGrid(worldX), y: snapToGrid(worldY) };
+        drawAll();
+        return; 
+    }
+    // --- FIM LÓGICA DE MEDIÇÃO ---
+
+    // Movimentação do mapa (Pan)
+    if (isPanning) { 
+        const dx = clientX - lastPanX;
+        const dy = clientY - lastPanY;
+
+        viewOffsetX += dx / mapZoom * (800 / VIEWPORT_WIDTH);
+        viewOffsetY += dy / mapZoom * (600 / VIEWPORT_HEIGHT);
+
+        lastPanX = clientX;
+        lastPanY = clientY;
+        
+        drawAll();
+        return;
+    }
+
+    // Movimentação do token
+    if (drag && selectedTokenIndex !== null) { 
+        // Não permite arrastar Monstros ou Itens no modo Jogador
+        const selectedToken = tokens[selectedTokenIndex];
+        if (!isMasterMode && (selectedToken.tokenType === 'monster' || selectedToken.tokenType === 'item')) {
+            drag = false; 
+            return;
+        }
+
+        const { x: worldX, y: worldY } = screenToWorld(clientX, clientY);
+        
+        const deltaWorldX = worldX - dragStartX;
+        const deltaWorldY = worldY - dragStartY;
+
+        let newPrincipalX = dragOffsetX + deltaWorldX;
+        let newPrincipalY = dragOffsetY + deltaWorldY;
+        
+        const size = BASE_TOKEN_SIZE;
+        newPrincipalX = Math.max(0, Math.min(newPrincipalX, 800 - size));
+        newPrincipalY = Math.max(0, Math.min(newPrincipalY, 600 - size));
+        
+        const adjustedDeltaX = newPrincipalX - tokens[selectedTokenIndex].x;
+        const adjustedDeltaY = newPrincipalY - tokens[selectedTokenIndex].y;
+        
+        tokens.forEach(t => {
+            // Pode ser movido se for Mestre, ou se for Jogador e o token for Player
+            const canBeMoved = isMasterMode || (t.tokenType === 'player');
+
+            if (t.isSelected && canBeMoved) {
+                t.x = t.x + adjustedDeltaX;
+                t.y = t.y + adjustedDeltaY;
+                
+                t.x = Math.max(0, Math.min(t.x, 800 - size));
+                t.y = Math.min(600 - size, t.y); 
+            }
+        });
+
+        dragStartX = worldX;
+        dragStartY = worldY;
+        dragOffsetX = tokens[selectedTokenIndex].x;
+        dragOffsetY = tokens[selectedTokenIndex].y;
+
+        drawAll();
+    }
+}
+
+function handleEnd(e) {
+    if (handleMasterToolAction({ type: 'mouseup' })) return;
+    
+    // --- LÓGICA DE MEDIÇÃO ---
+    if (isMeasuring) {
+        isMeasuring = false;
+        drawAll();
+        return; 
+    }
+    // --- FIM LÓGICA DE MEDIÇÃO ---
+    
+    drag = false;
+    isPanning = false; 
+    lastTouchDistance = null;
+    lastPanX = null;
+    lastPanY = null;
+
+    if (selectedTokenIndex !== null) {
+        // Ajusta o token (ou tokens selecionados) para a grade no final do arrasto
+        tokens.forEach(t => {
+            const canBeMoved = isMasterMode || (t.tokenType === 'player');
+            if (t.isSelected && canBeMoved) {
+                t.x = snapToGrid(t.x);
+                t.y = snapToGrid(t.y);
+            }
+        });
+        drawAll();
+    }
+}
+
+// Evento de Zoom (Roda do Mouse)
+tokenLayer.addEventListener('wheel', e => {
+    e.preventDefault(); 
+    
+    const oldZoom = mapZoom;
+    const zoomFactor = 0.1; 
+    const delta = e.deltaY > 0 ? -1 : 1; 
+    let newZoom = mapZoom + delta * zoomFactor;
+    newZoom = Math.max(0.1, Math.min(5.0, newZoom));
+    
+    const { x: worldX, y: worldY } = screenToWorld(e.clientX, e.clientY);
+    
+    viewOffsetX -= worldX * (1 / oldZoom - 1 / newZoom);
+    viewOffsetY -= worldY * (1 / oldZoom - 1 / newZoom);
+    
+    mapZoom = newZoom;
+    drawAll();
+});
+
+// Eventos de Mouse e Teclado
+tokenLayer.addEventListener('mousedown', e => { e.preventDefault(); handleStart(e.clientX, e.clientY); });
+tokenLayer.addEventListener('mouseup', handleEnd);
+tokenLayer.addEventListener('mouseout', handleEnd);
+tokenLayer.addEventListener('mousemove', e => { e.preventDefault(); handleMove(e.clientX, e.clientY); });
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Control' || e.key === 'Meta') isCtrlPressed = true;
+});
+document.addEventListener('keyup', (e) => {
+    if (e.key === 'Control' || e.key === 'Meta') isCtrlPressed = false;
+});
+
+// Touch Events
+tokenLayer.addEventListener('touchstart', e => {
+    e.preventDefault(); 
+    if (e.touches.length === 2) {
+        drag = false; isPanning = false; isMeasuring = false;
+        lastTouchDistance = getTouchDistance(e.touches);
+        const centerX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const centerY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        lastPanX = centerX; lastPanY = centerY;
+    } else if (e.touches.length === 1) {
+        const touch = e.touches[0];
+        handleStart(touch.clientX, touch.clientY, true); 
+    }
+}, { passive: false });
+tokenLayer.addEventListener('touchmove', e => {
+    e.preventDefault(); 
+    if (e.touches.length === 2) { 
+        const currentDistance = getTouchDistance(e.touches);
+        const centerX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const centerY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        
+        if (lastTouchDistance !== null) {
+            const oldZoom = mapZoom;
+            const scaleFactor = currentDistance / lastTouchDistance;
+            let newZoom = mapZoom * scaleFactor;
+            newZoom = Math.max(0.1, Math.min(5.0, newZoom));
+            
+            const { x: worldX, y: worldY } = screenToWorld(centerX, centerY);
+            
+            viewOffsetX -= worldX * (1 / oldZoom - 1 / newZoom);
+            viewOffsetY -= worldY * (1 / oldZoom - 1 / newZoom);
+            mapZoom = newZoom;
+            lastTouchDistance = currentDistance;
+        }
+        
+        if (lastPanX !== null && lastPanY !== null) {
+            const dx = (centerX - lastPanX);
+            const dy = (centerY - lastPanY);
+            viewOffsetX += dx / mapZoom * (800 / VIEWPORT_WIDTH);
+            viewOffsetY += dy / mapZoom * (600 / VIEWPORT_HEIGHT);
+        }
+        lastPanX = centerX; lastPanY = centerY;
+        drawAll();
+    } else if (e.touches.length === 1 && (drag || isPanning || isMeasuring || isDrawing)) { 
+        const touch = e.touches[0];
+        handleMove(touch.clientX, touch.clientY);
+    }
+}, { passive: false });
+tokenLayer.addEventListener('touchend', handleEnd);
+tokenLayer.addEventListener('touchcancel', handleEnd);
+
+// ===================================
+// EVENT LISTENERS (BOTÕES DO MENU)
+// ===================================
+
+function toggleToolActive(targetTool) {
+    document.getElementById('pan-zoom-tool').classList.remove('tool-active');
+    document.getElementById('measure-tool').classList.remove('tool-active');
+    
+    currentTool = targetTool;
+
+    if (targetTool === 'measure') {
+        document.getElementById('measure-tool').classList.add('tool-active');
+        document.getElementById('pan-zoom-tool').textContent = '🗺️ Mover Mapa/Tokens';
+        document.getElementById('master-tool-select').value = 'token-move'; 
+    } else if (targetTool === 'token-move' || targetTool === 'pan-zoom') {
+        document.getElementById('pan-zoom-tool').classList.add('tool-active');
+        document.getElementById('pan-zoom-tool').textContent = '🗺️ Mover Mapa/Tokens';
+        document.getElementById('master-tool-select').value = 'token-move'; 
+    } else {
+        document.getElementById('pan-zoom-tool').textContent = '🛠️ Ferramenta Ativa';
+    }
+    
+    isMeasuring = false;
+    isDrawing = false;
+    drawAll();
+}
+
+document.getElementById('toggle-play-mode').addEventListener('click', (e) => {
+    isMasterMode = !isMasterMode;
+    e.target.textContent = isMasterMode ? '⚙️ Modo Mestre' : '▶️ Jogar';
+    e.target.style.background = isMasterMode ? 'var(--secondary-color)' : 'var(--primary-color)';
+    
+    // MOSTRAR/ESCONDER O SLIDER DE VISÃO
+    visionSliderControl.classList.toggle('master-visible', isMasterMode);
+    
+    // Desativa ferramentas de Mestre ao entrar no modo Jogador
+    if (!isMasterMode) {
+        toggleToolActive('token-move');
+        document.getElementById('master-dropdown').classList.remove('active'); // Fecha o menu Mestre
+        tokens.forEach(t => t.isSelected = false); // Deseleciona tudo para o jogador
+        selectedTokenIndex = null;
+    } else {
+        updateVisionRangeUI(); // Atualiza a cor/opacidade do slider ao entrar no modo
+    }
+    
+    drawAll();
+});
+
+// Atualiza o tipo de upload para Player
+document.getElementById('tokens-button').addEventListener('click', () => {
+    uploadType = 'player'; 
+    document.querySelector('#tabs button[data-tab="config"]').click();
+});
+
+// Atualiza o tipo de upload para Monstro
+document.getElementById('monsters-button').addEventListener('click', () => {
+    uploadType = 'monster'; 
+    document.querySelector('#tabs button[data-tab="config"]').click();
+});
+
+// NOVO: Atualiza o tipo de upload para Item
+document.getElementById('items-button').addEventListener('click', () => {
+    uploadType = 'item'; 
+    document.querySelector('#tabs button[data-tab="config"]').click();
+});
+
+
+document.getElementById('audio-button').addEventListener('click', () => {
+    document.querySelector('#tabs button[data-tab="config"]').click();
+});
+document.getElementById('scenario-button').addEventListener('click', () => {
+    document.getElementById('upload-map').click();
+});
+
+document.getElementById('pan-zoom-tool').addEventListener('click', () => {
+    if (isMasterMode) toggleToolActive('token-move');
+});
+
+document.getElementById('measure-tool').addEventListener('click', () => {
+    if (isMasterMode) toggleToolActive('measure');
+});
+
+document.getElementById('master-menu-toggle').addEventListener('click', () => {
+    const dropdown = document.getElementById('master-dropdown');
+    dropdown.classList.toggle('active');
+});
+document.addEventListener('click', (e) => {
+    const masterMenu = document.getElementById('master-dropdown');
+    const toggleButton = document.getElementById('master-menu-toggle');
+    if (masterMenu && toggleButton && !masterMenu.contains(e.target) && !toggleButton.contains(e.target)) {
+        masterMenu.classList.remove('active');
+    }
+});
+
+document.getElementById('toggle-fog').addEventListener('click', (e) => {
+    if (!isMasterMode) return;
+    isFogOn = !isFogOn;
+    e.target.textContent = isFogOn ? '🔴 Ligar/Desligar' : '🟢 Ligar/Desligar';
+    e.target.style.background = isFogOn ? '#e74c3c' : '#2ecc71';
+    drawAll();
+});
+
+document.getElementById('reset-fog').addEventListener('click', () => {
+    if (!isMasterMode) return;
+    initializeFog();
+    drawAll();
+});
+
+document.getElementById('master-tool-select').addEventListener('change', (e) => {
+    if (!isMasterMode) return;
+    toggleToolActive(e.target.value);
+});
+
+document.getElementById('token-scale-slider').addEventListener('input', (e) => {
+    tokenScale = parseFloat(e.target.value);
+    document.getElementById('token-scale-value').textContent = `${(tokenScale * 100).toFixed(0)}%`;
+    drawTokens(); 
+});
+
+// Listener para o slider de visão 
+document.getElementById('vision-range-slider').addEventListener('input', (e) => {
+    if (!isMasterMode) return;
+    const range = parseInt(e.target.value) || 1;
+    // Só aplica a visão se houver um token selecionado
+    if (selectedTokenIndex !== null) {
+        tokens[selectedTokenIndex].visionRange = range;
+    }
+    document.getElementById('vision-indicator').textContent = range;
+    drawAll();
+});
+
+document.getElementById('brush-size').addEventListener('input', (e) => {
+    brushSize = parseInt(e.target.value) || 50;
+});
+document.getElementById('draw-color').addEventListener('input', (e) => {
+    drawColor = e.target.value;
+});
+document.getElementById('clear-master-drawing').addEventListener('click', () => {
+    if (!isMasterMode) return;
+    drawingCtx.clearRect(0, 0, 800, 600); 
+    drawAll();
+});
+
+// LÓGICA DE TROCA DE ABAS
+document.querySelectorAll('#tabs button').forEach(button => {
+    button.addEventListener('click', () => {
+        document.querySelectorAll('#tabs button').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('#content > div').forEach(div => div.classList.remove('active'));
+        
+        button.classList.add('active');
+        const targetTab = document.getElementById(button.dataset.tab);
+        if (targetTab) {
+             targetTab.classList.add('active');
+        }
+    });
+});
+
+
+// ===================================
+// LÓGICA DE UPLOADS E ÁUDIO
+// ===================================
+
+// Processamento de Imagem de Token (Criação de ícone circular)
+function processTokenImage(file) {
+  return new Promise((resolve, reject) => {
+    const originalImg = new Image();
+    originalImg.onload = () => {
+      const size = BASE_TOKEN_SIZE; 
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      // Máscara circular
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      // Desenha a imagem centralizada e cortada
+      let side = Math.min(originalImg.width, originalImg.height);
+      let sx = (originalImg.width - side) / 2;
+      let sy = (originalImg.height - side) / 2;
+      ctx.drawImage(originalImg, sx, sy, side, side, 0, 0, size, size);
+      // Borda para o ícone
+      ctx.lineWidth = 3;
+      
+      let iconBorderColor = 'gold'; // Padrão jogador
+      if (uploadType === 'monster') {
+          iconBorderColor = '#c0392b'; // Monstro
+      } else if (uploadType === 'item') {
+          iconBorderColor = '#27ae60'; // Item
+      }
+
+      ctx.strokeStyle = iconBorderColor;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+      
+      const tokenImageObj = new Image();
+      tokenImageObj.onload = () => {
+          resolve({ imgSrc: canvas.toDataURL(), imageObj: tokenImageObj });
+      };
+      tokenImageObj.src = canvas.toDataURL(); 
+    };
+    originalImg.onerror = reject;
+    originalImg.src = URL.createObjectURL(file);
+  });
+}
+
+// Carregamento de Múltiplos Tokens
+document.getElementById('upload-token').addEventListener('change', async e => {
+  const files = Array.from(e.target.files);
+  const newTokens = [];
+  
+  for (let file of files) {
+    try {
+      let tokenData = await processTokenImage(file);
+      
+      const totalTokens = tokens.length + newTokens.length;
+      // Posiciona em uma coluna ou linha inicial
+      const initialX = snapToGrid(totalTokens * BASE_GRID_SIZE);
+      const initialY = 0; 
+
+      newTokens.push({ 
+        imgSrc: tokenData.imgSrc, 
+        x: initialX, 
+        y: initialY,
+        imageObj: tokenData.imageObj,
+        isSelected: false,
+        visionRange: uploadType === 'player' ? 1 : 4, // INICIA EM 1 PARA JOGADOR, 4 PARA MONSTRO/ITEM
+        tokenType: uploadType // Usa 'player', 'monster', ou 'item'
+      });
+    } catch (err) {
+      console.error('Erro processando token', err);
+    }
+  }
+
+  tokens.forEach(t => t.isSelected = false);
+  tokens = [...tokens, ...newTokens];
+  if (tokens.length > 0) {
+    selectedTokenIndex = tokens.length - 1;
+    tokens[selectedTokenIndex].isSelected = true;
+  } else {
+    selectedTokenIndex = null;
+  }
+
+  refreshTokensSelector();
+  updateVisionRangeUI();
+  drawTokens();
+  
+  // Reseta o tipo de upload para o padrão após o uso
+  uploadType = 'player';
+});
+
+// Atualiza a visualização dos tokens na biblioteca
+function refreshTokensSelector() {
+  const container = document.getElementById('tokens-container');
+  container.innerHTML = '';
+  tokens.forEach((token, i) => {
+    const img = document.createElement('img');
+    img.src = token.imgSrc;
+    img.title = `Token ${i + 1} (Tipo: ${token.tokenType}, Visão: ${token.visionRange || 1}q)`;
+    
+    // Adiciona classes para colorir a borda do token na biblioteca
+    img.classList.add(token.tokenType);
+    
+    if (token.isSelected) { 
+      img.classList.add('selected');
+    }
+    img.addEventListener('click', () => {
+      // Mestre sempre pode selecionar
+      if (isMasterMode) {
+          tokens.forEach(t => t.isSelected = false); 
+          token.isSelected = true;
+          selectedTokenIndex = i;
+          drawTokens(); 
+          refreshTokensSelector(); 
+          updateVisionRangeUI(); 
+      }
+    });
+    container.appendChild(img);
+  });
+}
+
+// ROLAGEM DE DADOS
+const diceResults = document.getElementById('dice-results');
+document.getElementById('roll-dice').addEventListener('click', () => {
+  const qty = parseInt(document.getElementById('dice-qty').value) || 1;
+  const sides = parseInt(document.getElementById('dice-type').value);
+  let results = [];
+  for (let i = 0; i < qty; i++) {
+    results.push(Math.floor(Math.random() * sides) + 1);
+  }
+  
+  const sum = results.reduce((a, b) => a + b, 0);
+  diceResults.innerHTML = `
+    <strong>Resultado: ${sum}</strong> <br/>(Rolagem: ${qty}d${sides} | Resultados: ${results.join(', ')})
+  `;
+});
+
+// MP3 PLAYER
+const audioPlayer = document.getElementById('background-audio');
+const audioStatus = document.getElementById('audio-status');
+const volumeSlider = document.getElementById('volume-slider');
+const loopButton = document.getElementById('loop-mp3');
+audioPlayer.volume = volumeSlider.value / 100;
+volumeSlider.addEventListener('input', (e) => { audioPlayer.volume = parseInt(e.target.value) / 100; });
+document.getElementById('upload-mp3').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        audioPlayer.src = URL.createObjectURL(file);
+        audioStatus.textContent = `Status: Arquivo "${file.name}" carregado.`;
+    }
+});
+document.getElementById('play-mp3').addEventListener('click', (e) => {
+    if (audioPlayer.src) { audioPlayer.play().catch(err => console.warn("Erro ao tentar tocar áudio:", err)); audioStatus.textContent = 'Status: Tocando.'; }
+});
+document.getElementById('pause-mp3').addEventListener('click', () => { audioPlayer.pause(); audioStatus.textContent = 'Status: Pausado.'; });
+document.getElementById('loop-mp3').addEventListener('click', (e) => {
+    audioPlayer.loop = !audioPlayer.loop;
+    e.target.textContent = audioPlayer.loop ? '🔄 Loop: ON' : '🔄 Loop: OFF';
+    audioStatus.textContent = `Status: Loop ${audioPlayer.loop ? 'ativado.' : 'desativado.'}`;
+});
+
+
+// CARREGAMENTO DO MAPA
+document.getElementById('upload-map').addEventListener('change', e => {
+  const file = e.target.files[0];
+  const statusSpan = document.getElementById('map-file-status');
+  statusSpan.textContent = `(${file ? file.name : 'Nenhum mapa carregado'})`;
+  statusSpan.style.color = 'orange';
+
+  if(!file) return;
+  
+  let img = new Image();
+  img.onload = () => {
+    mapImage = img;
+    WORLD_WIDTH = 800;
+    WORLD_HEIGHT = 600;
+    
+    initializeFog();
+    
+    mapZoom = 1.0; 
+    viewOffsetX = 0;
+    viewOffsetY = 0;
+    
+    statusSpan.style.color = 'green';
+    statusSpan.textContent = `(${file.name} carregado. Canvas: 800x600 pixels)`;
+
+    drawAll();
+  };
+  img.src = URL.createObjectURL(file);
+});
+
+
+// ===================================
+// INICIALIZAÇÃO FINAL
+// ===================================
+window.addEventListener('resize', resizeViewport);
+resizeViewport();
+initializeFog(); 
+drawGrid();
+updateVisionRangeUI();
+document.getElementById('toggle-fog').style.background = isFogOn ? '#e74c3c' : '#2ecc71';
+document.querySelector('#tabs button[data-tab="config"]').click();
+</script>
+</body>
+</html>
